@@ -122,6 +122,7 @@
       name: 'Innoveyt (Pty) Ltd',
       address: ['4th Floor', '96 Rivonia Road', 'Sandton, 2196', 'South Africa'].join(String.fromCharCode(10)),
       phone: '+27 82 750 3160',
+      email: 'info@innoveyt.co.za',
       taxId: 'Co Reg. 2016/167511/07 | VAT No. 4310279049'
     }
   };
