@@ -5,7 +5,10 @@
   const COMPANIES = [
     { id: 'chemsol-limited', label: 'Chemsol Limited' },
     { id: 'chemsol-scientific', label: 'Chemsol Scientific' },
-    { id: 'labmall-scientific', label: 'Labmall Scientific' }
+    { id: 'labmall-scientific', label: 'Labmall Scientific' },
+    // South African company: new quotes/acknowledgements/POs default to Rand, its PO and
+    // report valuations are in Rand, and new documents default to SA's 15% VAT.
+    { id: 'innoveyt', label: 'Innoveyt (Pty) Ltd', baseCurrency: 'ZAR', defaultVatPercent: 15 }
   ];
   const ACTIVE_COMPANY_KEY = 'sales-suite-active-company-v1';
 
@@ -105,10 +108,36 @@
   const DEFAULT_BRAND_COLORS = {
     'chemsol-limited': '#412D73',
     'chemsol-scientific': '#17493C',
-    'labmall-scientific': '#1F3E78'
+    'labmall-scientific': '#1F3E78',
+    'innoveyt': '#3580BD'
   };
   function defaultBrandColor(companyId) {
     return DEFAULT_BRAND_COLORS[companyId] || '#27376C';
+  }
+
+  // Letterhead used until someone saves their own in Settings — a newly added company has
+  // no companies/{id} document yet, so PDFs would otherwise carry only the company name.
+  const DEFAULT_LETTERHEADS = {
+    'innoveyt': {
+      name: 'Innoveyt (Pty) Ltd',
+      address: ['4th Floor', '96 Rivonia Road', 'Sandton, 2196', 'South Africa'].join(String.fromCharCode(10)),
+      phone: '+27 82 750 3160',
+      taxId: 'Co Reg. 2016/167511/07 | VAT No. 4310279049'
+    }
+  };
+  function defaultLetterhead(companyId) {
+    return DEFAULT_LETTERHEADS[companyId] || {};
+  }
+
+  function companyConfig(companyId) {
+    return COMPANIES.find((c) => c.id === (companyId || state.activeCompanyId)) || {};
+  }
+  // The currency new documents default to, and that PO / report valuations are in.
+  function baseCurrency(companyId) {
+    return companyConfig(companyId).baseCurrency || 'ZMW';
+  }
+  function defaultVatPercent(companyId) {
+    return companyConfig(companyId).defaultVatPercent || 0;
   }
 
   function defaultOaNotes() {
@@ -142,6 +171,8 @@
   // brand colour, not just a generic one) even before anyone has opened Settings.
   function companyForPdf() {
     const c = Object.assign({}, state.company);
+    const lh = defaultLetterhead(state.activeCompanyId);
+    ['name', 'address', 'phone', 'email', 'taxId'].forEach((k) => { if (!c[k] && lh[k]) c[k] = lh[k]; });
     const label = c.name || companyLabel(state.activeCompanyId);
     if (!c.brandColor) c.brandColor = defaultBrandColor(state.activeCompanyId);
     if (!c.saleConditions) c.saleConditions = defaultSaleConditions(label);
@@ -262,11 +293,17 @@
     const ref = state.db.collection('companies').doc(state.activeCompanyId);
     state.companyUnsub = ref.onSnapshot((doc) => {
       state.company = doc.exists ? doc.data() : { name: companyLabel(state.activeCompanyId) };
+      renderBaseCurrencyLabels();
       companyChangeCallbacks.forEach((cb) => cb(state.activeCompanyId, state.company));
     }, () => {
       state.company = { name: companyLabel(state.activeCompanyId) };
+      renderBaseCurrencyLabels();
       companyChangeCallbacks.forEach((cb) => cb(state.activeCompanyId, state.company));
     });
+  }
+
+  function renderBaseCurrencyLabels() {
+    document.querySelectorAll('.base-ccy').forEach((n) => { n.textContent = baseCurrency(); });
   }
 
   function companyLabel(id) {
@@ -438,11 +475,12 @@
 
   settingsBtn.addEventListener('click', () => {
     const c = state.company || {};
-    companyNameInput.value = c.name || '';
-    companyAddressInput.value = c.address || '';
-    companyPhoneInput.value = c.phone || '';
-    companyEmailInput.value = c.email || '';
-    companyTaxIdInput.value = c.taxId || '';
+    const lh = defaultLetterhead(state.activeCompanyId);
+    companyNameInput.value = c.name || lh.name || '';
+    companyAddressInput.value = c.address || lh.address || '';
+    companyPhoneInput.value = c.phone || lh.phone || '';
+    companyEmailInput.value = c.email || lh.email || '';
+    companyTaxIdInput.value = c.taxId || lh.taxId || '';
     companyBrandColorInput.value = c.brandColor || defaultBrandColor(state.activeCompanyId);
     companySaleConditionsInput.value = c.saleConditions || defaultSaleConditions(c.name || companyLabel(state.activeCompanyId));
     companyOaNotesInput.value = c.oaStandardNotes || defaultOaNotes();
@@ -510,7 +548,9 @@
     defaultSaleConditions,
     defaultOaNotes,
     defaultBrandColor,
-    companyForPdf
+    companyForPdf,
+    baseCurrency,
+    defaultVatPercent
   };
 
   initFirebase();

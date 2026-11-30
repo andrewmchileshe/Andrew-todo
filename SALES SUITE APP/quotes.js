@@ -74,7 +74,7 @@
       quoteNumber: generateQuoteNumber(),
       status: 'draft',
       client: { name: '', company: '', email: '', phone: '', address: '' },
-      baseCurrency: 'ZMW',
+      baseCurrency: Core.baseCurrency(),
       quoteDate: Core.todayIso(),
       validUntil: '',
       rfqRef: '',

@@ -4,7 +4,7 @@
 (function (global) {
   const Core = global.Core;
   const DRAFT_KEY = 'sales-suite-oa-draft-v1';
-  const DEFAULT_PREFIX = { 'chemsol-limited': 'CL', 'chemsol-scientific': 'CS', 'labmall-scientific': 'LS' };
+  const DEFAULT_PREFIX = { 'chemsol-limited': 'CL', 'chemsol-scientific': 'CS', 'labmall-scientific': 'LS', 'innoveyt': 'IN' };
 
   const el = (id) => document.getElementById(id);
 
@@ -143,10 +143,10 @@
       lineItems: [],
       paymentTerms: '',
       incoterms: '',
-      currency: 'ZMW',
+      currency: Core.baseCurrency(),
       specialInstructions: '',
       notes: '',
-      vatPercent: 0,
+      vatPercent: Core.defaultVatPercent(),
       createdByName: '',
       lastEditedByName: ''
     };
@@ -226,7 +226,7 @@
         const oa = blankOa(number);
         oa.sourceQuoteId = quote.id;
         oa.sourceQuoteNumber = quote.quoteNumber;
-        oa.currency = quote.baseCurrency || 'ZMW';
+        oa.currency = quote.baseCurrency || Core.baseCurrency();
         oa.notes = quote.notes || '';
         oa.billTo = {
           name: quote.client.company || quote.client.name || '',

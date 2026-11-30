@@ -19,7 +19,8 @@
   }
 
   // rows: [{ label, count, kwachaValue }], grandTotal: number
-  function generateStatusValueReportPdf(title, rows, grandTotal, company) {
+  function generateStatusValueReportPdf(title, rows, grandTotal, company, currency) {
+    const ccy = currency || 'ZMW';
     const jsPDF = global.jspdf.jsPDF;
     const doc = new jsPDF({ unit: 'pt', format: 'a4' });
     const NAVY = hexToRgb(company.brandColor) || DEFAULT_NAVY;
@@ -30,8 +31,13 @@
     let nameX = marginX;
     if (company.logoDataUrl) {
       try {
-        doc.addImage(company.logoDataUrl, marginX, 12, 32, 32);
-        nameX = marginX + 42;
+        // Fit inside a 32pt-high box without stretching — wide logos (e.g. Innoveyt's)
+        // would otherwise be squashed square.
+        const props = doc.getImageProperties(company.logoDataUrl);
+        const logoW = Math.min(96, 32 * (props.width / props.height));
+        const logoH = logoW * (props.height / props.width);
+        doc.addImage(company.logoDataUrl, marginX, 12 + (32 - logoH) / 2, logoW, logoH);
+        nameX = marginX + logoW + 10;
       } catch (e) { /* bad image data — skip the logo rather than fail the PDF */ }
     }
     doc.setTextColor(255, 255, 255);
@@ -54,14 +60,14 @@
     y += 14;
 
     const body = rows.map(function (r) {
-      return [r.label, String(r.count), 'ZMW ' + fmt(r.kwachaValue)];
+      return [r.label, String(r.count), ccy + ' ' + fmt(r.kwachaValue)];
     });
 
     doc.autoTable({
       startY: y,
-      head: [['Status', 'Orders', 'Value (ZMW)']],
+      head: [['Status', 'Orders', 'Value (' + ccy + ')']],
       body: body,
-      foot: [['Total', String(rows.reduce(function (s, r) { return s + r.count; }, 0)), 'ZMW ' + fmt(grandTotal)]],
+      foot: [['Total', String(rows.reduce(function (s, r) { return s + r.count; }, 0)), ccy + ' ' + fmt(grandTotal)]],
       margin: { left: marginX, right: marginX, bottom: 40 },
       styles: { fontSize: 9, valign: 'middle', cellPadding: 5, lineColor: [210, 210, 210], lineWidth: 0.5 },
       headStyles: { fillColor: NAVY, textColor: 255, fontStyle: 'bold' },

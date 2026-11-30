@@ -72,8 +72,13 @@
     let nameX = marginX;
     if (company.logoDataUrl) {
       try {
-        doc.addImage(company.logoDataUrl, marginX, 12, 32, 32);
-        nameX = marginX + 42;
+        // Fit inside a 32pt-high box without stretching — wide logos (e.g. Innoveyt's)
+        // would otherwise be squashed square.
+        const props = doc.getImageProperties(company.logoDataUrl);
+        const logoW = Math.min(96, 32 * (props.width / props.height));
+        const logoH = logoW * (props.height / props.width);
+        doc.addImage(company.logoDataUrl, marginX, 12 + (32 - logoH) / 2, logoW, logoH);
+        nameX = marginX + logoW + 10;
       } catch (e) { /* bad image data — skip the logo rather than fail the PDF */ }
     }
     doc.setTextColor(255, 255, 255);
@@ -89,7 +94,7 @@
     // ---- company details line ----
     doc.setFontSize(8);
     const flatAddress = (company.address || '').replace(/\s*\n+\s*/g, ', ');
-    const companyLine = [flatAddress, company.phone, company.email, company.taxId ? ('Tax ID: ' + company.taxId) : '']
+    const companyLine = [flatAddress, company.phone, company.email, company.taxId ? (/[A-Za-z]/.test(company.taxId) ? company.taxId : ('Tax ID: ' + company.taxId)) : '']
       .filter(Boolean).join('   |   ');
     if (companyLine) { line(doc, companyLine, marginX, y); y += 15; }
     else { y += 6; }

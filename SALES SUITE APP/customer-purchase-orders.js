@@ -7,7 +7,7 @@
 (function (global) {
   const Core = global.Core;
   const DRAFT_KEY = 'sales-suite-cpo-draft-v1';
-  const DEFAULT_PREFIX = { 'chemsol-limited': 'CPO-CL', 'chemsol-scientific': 'CPO-CS', 'labmall-scientific': 'CPO-LS' };
+  const DEFAULT_PREFIX = { 'chemsol-limited': 'CPO-CL', 'chemsol-scientific': 'CPO-CS', 'labmall-scientific': 'CPO-LS', 'innoveyt': 'CPO-IN' };
   const STATUS_LABELS = { received: 'Received', 'in-progress': 'In Progress', fulfilled: 'Fulfilled', cancelled: 'Cancelled' };
 
   const el = (id) => document.getElementById(id);
@@ -80,9 +80,9 @@
       customerPoNumber: '',
       poDate: Core.todayIso(),
       receivedDate: Core.todayIso(),
-      currency: 'ZMW',
+      currency: Core.baseCurrency(),
       exchangeRateToKwacha: 1,
-      vatPercent: 0,
+      vatPercent: Core.defaultVatPercent(),
       client: { name: '', company: '', email: '', phone: '' },
       linkedQuoteNumber: '',
       linkedOaNumber: '',
@@ -222,7 +222,7 @@
     subtotalDisplay.textContent = `${state.cpo.currency} ${Core.fmt(totals.subtotal)}`;
     vatAmountDisplay.textContent = `${state.cpo.currency} ${Core.fmt(totals.vatAmount)}`;
     totalDisplay.textContent = `${state.cpo.currency} ${Core.fmt(totals.total)}`;
-    kwachaValueDisplay.textContent = `ZMW ${Core.fmt(totals.kwachaValue)}`;
+    kwachaValueDisplay.textContent = `${Core.baseCurrency()} ${Core.fmt(totals.kwachaValue)}`;
     return totals;
   }
 
@@ -292,7 +292,7 @@
       state.cpo.linkedOaNumber = oa.oaNumber || '';
       if (oa.sourceQuoteNumber) state.cpo.linkedQuoteNumber = oa.sourceQuoteNumber;
       if (oa.customerPoRef) state.cpo.customerPoNumber = oa.customerPoRef;
-      state.cpo.currency = oa.currency || 'ZMW';
+      state.cpo.currency = oa.currency || Core.baseCurrency();
       state.cpo.vatPercent = Number(oa.vatPercent) || 0;
       state.cpo.lineItems = (oa.lineItems || []).map((li) => ({
         id: Core.uid(),

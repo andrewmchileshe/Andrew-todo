@@ -127,6 +127,8 @@
     const subtotal = (po.lineItems || []).reduce(function (sum, item) {
       return sum + computePoLineTotal(item);
     }, 0);
+    // kwachaValue / exchangeRateToKwacha keep their original names for saved data, but
+    // hold the value in the owning company's base currency (ZMW, or ZAR for Innoveyt).
     // Outstanding POs are valued in Kwacha regardless of the PO's own transaction
     // currency, using a manually-entered rate — same pattern as line-item exchange
     // rates elsewhere in the app rather than a live FX feed.

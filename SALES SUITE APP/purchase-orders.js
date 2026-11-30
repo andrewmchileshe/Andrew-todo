@@ -5,7 +5,7 @@
 (function (global) {
   const Core = global.Core;
   const DRAFT_KEY = 'sales-suite-po-draft-v1';
-  const DEFAULT_PREFIX = { 'chemsol-limited': 'PO-CL', 'chemsol-scientific': 'PO-CS', 'labmall-scientific': 'PO-LS' };
+  const DEFAULT_PREFIX = { 'chemsol-limited': 'PO-CL', 'chemsol-scientific': 'PO-CS', 'labmall-scientific': 'PO-LS', 'innoveyt': 'PO-IN' };
   const STATUS_LABELS = { open: 'Open', 'in-transit': 'In Transit', delivered: 'Delivered', cancelled: 'Cancelled' };
 
   const el = (id) => document.getElementById(id);
@@ -75,7 +75,7 @@
       supplierAddress: '',
       orderDate: Core.todayIso(),
       expectedDate: '',
-      currency: 'ZMW',
+      currency: Core.baseCurrency(),
       exchangeRateToKwacha: 1,
       lineItems: [],
       notes: '',
@@ -246,7 +246,7 @@
   function updateTotals() {
     const totals = Pricing.computePoTotals(state.po);
     subtotalDisplay.textContent = `${state.po.currency} ${Core.fmt(totals.subtotal)}`;
-    kwachaValueDisplay.textContent = `ZMW ${Core.fmt(totals.kwachaValue)}`;
+    kwachaValueDisplay.textContent = `${Core.baseCurrency()} ${Core.fmt(totals.kwachaValue)}`;
     return totals;
   }
 

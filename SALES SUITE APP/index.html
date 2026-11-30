@@ -493,7 +493,7 @@
                     <option value="ZMW"><option value="USD"><option value="ZAR"><option value="GBP"><option value="EUR">
                   </datalist>
                 </label>
-                <label>Exchange rate to ZMW<input type="number" min="0" step="0.0001" id="cpoExchangeRateInput"></label>
+                <label>Exchange rate to <span class="base-ccy">ZMW</span><input type="number" min="0" step="0.0001" id="cpoExchangeRateInput"></label>
               </div>
 
               <div class="doc-meta-row">
@@ -536,7 +536,7 @@
               </div>
               <div class="totals-row"><span>VAT amount</span><span id="cpoVatAmountDisplay">—</span></div>
               <div class="totals-row grand"><span>Total due</span><span id="cpoTotalDisplay">—</span></div>
-              <div class="totals-row"><span>Value in Kwacha</span><span id="cpoKwachaValueDisplay">—</span></div>
+              <div class="totals-row"><span>Value in <span class="base-ccy">ZMW</span></span><span id="cpoKwachaValueDisplay">—</span></div>
             </div>
 
             <div class="card">
@@ -612,7 +612,7 @@
                     <option value="ZMW"><option value="USD"><option value="ZAR"><option value="GBP"><option value="EUR">
                   </datalist>
                 </label>
-                <label>Exchange rate to ZMW<input type="number" min="0" step="0.0001" id="poExchangeRateInput"></label>
+                <label>Exchange rate to <span class="base-ccy">ZMW</span><input type="number" min="0" step="0.0001" id="poExchangeRateInput"></label>
               </div>
 
               <p class="field-label">Notes</p>
@@ -628,7 +628,7 @@
             <div class="card">
               <h2>Totals</h2>
               <div class="totals-row"><span>Subtotal</span><span id="poSubtotalDisplay">—</span></div>
-              <div class="totals-row"><span>Value in Kwacha</span><span id="poKwachaValueDisplay">—</span></div>
+              <div class="totals-row"><span>Value in <span class="base-ccy">ZMW</span></span><span id="poKwachaValueDisplay">—</span></div>
             </div>
 
             <div class="card">
@@ -688,7 +688,7 @@
             <h2 style="margin:0;">Customer PO value by status</h2>
             <button type="button" class="text-btn" id="reportCpoPdfBtn">Download PDF</button>
           </div>
-          <p class="history-sub">Valued in Kwacha using each order's own exchange rate.</p>
+          <p class="history-sub">Valued in <span class="base-ccy">ZMW</span> using each order's own exchange rate.</p>
           <div id="reportCpoValueList"></div>
         </div>
         <div class="card">
@@ -696,7 +696,7 @@
             <h2 style="margin:0;">Supplier PO cost value by status</h2>
             <button type="button" class="text-btn" id="reportPoPdfBtn">Download PDF</button>
           </div>
-          <p class="history-sub">Valued in Kwacha using each order's own exchange rate.</p>
+          <p class="history-sub">Valued in <span class="base-ccy">ZMW</span> using each order's own exchange rate.</p>
           <div id="reportPoValueList"></div>
         </div>
       </div>
@@ -718,7 +718,7 @@
         <label>Email<input type="email" id="companyEmailInput"></label>
       </div>
       <div class="form-grid">
-        <label>Tax ID / TPIN<input type="text" id="companyTaxIdInput"></label>
+        <label>Tax ID / TPIN / VAT No.<input type="text" id="companyTaxIdInput"></label>
         <label>Brand colour (PDF header)<input type="color" id="companyBrandColorInput" style="height:38px; padding:2px;"></label>
       </div>
 

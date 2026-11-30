@@ -112,20 +112,20 @@
 
   function renderStatusValueReport(container, rows, grandTotal) {
     container.innerHTML = rows.map((r) =>
-      `<div class="totals-row"><span>${Core.escapeHtml(r.label)} (${r.count})</span><span>ZMW ${Core.fmt(r.kwachaValue)}</span></div>`
-    ).join('') + `<div class="totals-row grand"><span>Total</span><span>ZMW ${Core.fmt(grandTotal)}</span></div>`;
+      `<div class="totals-row"><span>${Core.escapeHtml(r.label)} (${r.count})</span><span>${Core.baseCurrency()} ${Core.fmt(r.kwachaValue)}</span></div>`
+    ).join('') + `<div class="totals-row grand"><span>Total</span><span>${Core.baseCurrency()} ${Core.fmt(grandTotal)}</span></div>`;
   }
 
   function renderCpoReport() {
     const { rows, grandTotal } = computeStatusValueReport(global.CustomerPurchaseOrdersModule.state.historyItems, CPO_STATUS_ORDER, CPO_STATUS_LABELS);
     renderStatusValueReport(cpoValueListEl, rows, grandTotal);
-    cpoPdfBtn.onclick = () => global.ReportPdf.generateStatusValueReportPdf('Customer PO Value by Status', rows, grandTotal, Core.companyForPdf());
+    cpoPdfBtn.onclick = () => global.ReportPdf.generateStatusValueReportPdf('Customer PO Value by Status', rows, grandTotal, Core.companyForPdf(), Core.baseCurrency());
   }
 
   function renderPoReport() {
     const { rows, grandTotal } = computeStatusValueReport(global.PurchaseOrdersModule.state.historyItems, PO_STATUS_ORDER, PO_STATUS_LABELS);
     renderStatusValueReport(poValueListEl, rows, grandTotal);
-    poPdfBtn.onclick = () => global.ReportPdf.generateStatusValueReportPdf('Supplier PO Cost Value by Status', rows, grandTotal, Core.companyForPdf());
+    poPdfBtn.onclick = () => global.ReportPdf.generateStatusValueReportPdf('Supplier PO Cost Value by Status', rows, grandTotal, Core.companyForPdf(), Core.baseCurrency());
   }
 
   followUpListEl.addEventListener('click', (e) => {
