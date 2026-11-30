@@ -50,10 +50,8 @@
     doc.setFont(undefined, 'normal');
     let y = 68;
 
-    const flatAddress = (company.address || '').replace(/\s*\n+\s*/g, ', ');
-    doc.setFontSize(8);
-    const companyLine = [company.phone, company.email].filter(Boolean).join('   |   ');
-    if (companyLine) { doc.text(companyLine, marginX, y); y += 15; } else { y += 6; }
+    // Company address, phone, email and registration/VAT details are in the footer bar only.
+    y += 6;
 
     doc.setFontSize(9);
     doc.text('Generated ' + new Date().toISOString().slice(0, 10), marginX, y);
@@ -80,16 +78,10 @@
     });
 
     // ---- footer bar (every page) ----
-    const footerLine = [company.name, flatAddress, company.email, company.phone].filter(Boolean).join('  |  ');
     const pageCount = doc.internal.getNumberOfPages();
     for (let p = 1; p <= pageCount; p++) {
       doc.setPage(p);
-      doc.setFillColor(NAVY[0], NAVY[1], NAVY[2]);
-      doc.rect(0, pageHeight - 22, pageWidth, 22, 'F');
-      doc.setTextColor(255, 255, 255);
-      doc.setFontSize(8);
-      doc.text(footerLine, pageWidth / 2, pageHeight - 8, { align: 'center' });
-      doc.setTextColor(0, 0, 0);
+      global.PdfFooter.draw(doc, company, NAVY);
     }
 
     doc.save(title.replace(/\s+/g, '-') + '-' + new Date().toISOString().slice(0, 10) + '.pdf');
