@@ -167,10 +167,16 @@
     });
     let finalY = doc.lastAutoTable.finalY + 18;
 
-    doc.setFontSize(10);
-    doc.setFont(undefined, 'bold');
-    line(doc, 'Subtotal (' + po.currency + ')', 380, finalY);
+    doc.setFontSize(9.5);
+    line(doc, 'Sub-Total (' + po.currency + ')', 380, finalY);
     doc.text(fmt(totals.subtotal), rightEdge, finalY, { align: 'right' });
+    finalY += 14;
+    line(doc, 'VAT (' + (po.vatPercent || 0) + '%)', 380, finalY);
+    doc.text(fmt(totals.vatAmount), rightEdge, finalY, { align: 'right' });
+    finalY += 14;
+    doc.setFont(undefined, 'bold');
+    line(doc, 'TOTAL (' + po.currency + ')', 380, finalY);
+    doc.text(fmt(totals.total), rightEdge, finalY, { align: 'right' });
     doc.setFont(undefined, 'normal');
     finalY += 15;
 

@@ -31,6 +31,9 @@
   const addLineItemBtn = el('poAddLineItemBtn');
 
   const subtotalDisplay = el('poSubtotalDisplay');
+  const vatInput = el('poVatInput');
+  const vatAmountDisplay = el('poVatAmountDisplay');
+  const totalDisplay = el('poTotalDisplay');
   const kwachaValueDisplay = el('poKwachaValueDisplay');
   const notesInput = el('poNotesInput');
 
@@ -77,6 +80,7 @@
       expectedDate: '',
       currency: Core.baseCurrency(),
       exchangeRateToKwacha: 1,
+      vatPercent: Core.defaultVatPercent(),
       lineItems: [],
       notes: '',
       createdByName: displayName,
@@ -203,6 +207,7 @@
     expectedDateInput.value = po.expectedDate || '';
     currencyInput.value = po.currency || 'ZMW';
     exchangeRateInput.value = po.exchangeRateToKwacha != null ? po.exchangeRateToKwacha : 1;
+    vatInput.value = po.vatPercent || 0;
     notesInput.value = po.notes || '';
   }
 
@@ -246,6 +251,8 @@
   function updateTotals() {
     const totals = Pricing.computePoTotals(state.po);
     subtotalDisplay.textContent = `${state.po.currency} ${Core.fmt(totals.subtotal)}`;
+    vatAmountDisplay.textContent = `${state.po.currency} ${Core.fmt(totals.vatAmount)}`;
+    totalDisplay.textContent = `${state.po.currency} ${Core.fmt(totals.total)}`;
     kwachaValueDisplay.textContent = `${Core.baseCurrency()} ${Core.fmt(totals.kwachaValue)}`;
     return totals;
   }
@@ -290,6 +297,11 @@
   });
   exchangeRateInput.addEventListener('input', () => {
     state.po.exchangeRateToKwacha = Number(exchangeRateInput.value) || 1;
+    updateTotals();
+    saveDraftLocal();
+  });
+  vatInput.addEventListener('input', () => {
+    state.po.vatPercent = Number(vatInput.value) || 0;
     updateTotals();
     saveDraftLocal();
   });
@@ -393,9 +405,12 @@
       expectedDate: po.expectedDate,
       currency: po.currency,
       exchangeRateToKwacha: po.exchangeRateToKwacha,
+      vatPercent: po.vatPercent || 0,
       lineItems: po.lineItems,
       notes: po.notes,
       subtotal: totals.subtotal,
+      vatAmount: totals.vatAmount,
+      total: totals.total,
       kwachaValue: totals.kwachaValue,
       // createdBy/createdAt are set once at creation (below) and never overwritten on
       // later saves, so "who started this" survives someone else editing and saving it.
@@ -465,6 +480,8 @@
   // ---------- history ----------
   function normalizeLoaded(doc) {
     return Object.assign(blankPo(doc.poNumber), doc, { id: doc.id,
+      // POs saved before VAT existed had none — don't let today's default add it.
+      vatPercent: doc.vatPercent != null ? doc.vatPercent : 0,
       lineItems: (doc.lineItems || []).map((li) => Object.assign({}, li, { id: li.id || Core.uid() }))
     });
   }
@@ -493,7 +510,7 @@
           <div class="history-title">${Core.escapeHtml(item.poNumber)} <span class="badge tracking-${item.status === 'delivered' ? 'won' : (item.status === 'cancelled' ? 'lost' : 'sent')}">${Core.escapeHtml(STATUS_LABELS[item.status] || item.status)}</span></div>
           <div class="history-sub">${Core.escapeHtml(item.supplierName || 'No supplier')} · ${Core.escapeHtml(item.orderDate || '')}${attributionText(item) ? ' · ' + Core.escapeHtml(attributionText(item)) : ''}</div>
         </div>
-        <div class="history-total">${item.currency} ${Core.fmt(item.subtotal)}</div>
+        <div class="history-total">${item.currency} ${Core.fmt(item.total != null ? item.total : item.subtotal)}</div>
         <div class="history-actions">
           <button type="button" class="text-btn" data-view-history>View</button>
           <button type="button" class="text-btn" data-download-history>Download</button>

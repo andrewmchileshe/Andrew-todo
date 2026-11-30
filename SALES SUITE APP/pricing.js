@@ -127,15 +127,21 @@
     const subtotal = (po.lineItems || []).reduce(function (sum, item) {
       return sum + computePoLineTotal(item);
     }, 0);
+    const vatPercent = Number(po.vatPercent) || 0;
+    const vatAmount = subtotal * (vatPercent / 100);
+    const total = subtotal + vatAmount;
     // kwachaValue / exchangeRateToKwacha keep their original names for saved data, but
     // hold the value in the owning company's base currency (ZMW, or ZAR for Innoveyt).
     // Outstanding POs are valued in Kwacha regardless of the PO's own transaction
     // currency, using a manually-entered rate — same pattern as line-item exchange
     // rates elsewhere in the app rather than a live FX feed.
     const exchangeRateToKwacha = Number(po.exchangeRateToKwacha) || 1;
-    const kwachaValue = subtotal * exchangeRateToKwacha;
+    // VAT-inclusive, matching Customer POs: the value is what's actually owed.
+    const kwachaValue = total * exchangeRateToKwacha;
     return {
       subtotal: round2(subtotal),
+      vatAmount: round2(vatAmount),
+      total: round2(total),
       kwachaValue: round2(kwachaValue)
     };
   }

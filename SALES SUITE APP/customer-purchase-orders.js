@@ -444,6 +444,7 @@
   // ---------- history ----------
   function normalizeLoaded(doc) {
     return Object.assign(blankCpo(doc.cpoNumber), doc, { id: doc.id,
+      vatPercent: doc.vatPercent != null ? doc.vatPercent : 0,
       client: doc.client || { name: '', company: '', email: '', phone: '' },
       lineItems: (doc.lineItems || []).map((li) => Object.assign({}, li, { id: li.id || Core.uid() }))
     });
@@ -474,7 +475,7 @@
           <div class="history-title">${Core.escapeHtml(item.cpoNumber)} <span class="badge tracking-${item.status === 'fulfilled' ? 'won' : (item.status === 'cancelled' ? 'lost' : 'sent')}">${Core.escapeHtml(STATUS_LABELS[item.status] || item.status)}</span></div>
           <div class="history-sub">${Core.escapeHtml((item.client && item.client.company) || 'No client')} · Their PO ${Core.escapeHtml(item.customerPoNumber || '—')} · ${Core.escapeHtml(item.poDate || '')}${attributionText(item) ? ' · ' + Core.escapeHtml(attributionText(item)) : ''}</div>
         </div>
-        <div class="history-total">${item.currency} ${Core.fmt(item.subtotal)}</div>
+        <div class="history-total">${item.currency} ${Core.fmt(item.total != null ? item.total : item.subtotal)}</div>
         <div class="history-actions">
           <button type="button" class="text-btn" data-open-history>Edit</button>
           <button type="button" class="text-btn danger" data-delete-history>Delete</button>
