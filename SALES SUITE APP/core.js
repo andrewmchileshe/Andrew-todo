@@ -3,9 +3,10 @@
 // callbacks here rather than touching Firebase directly.
 (function (global) {
   const COMPANIES = [
-    { id: 'chemsol-limited', label: 'Chemsol Limited' },
-    { id: 'chemsol-scientific', label: 'Chemsol Scientific' },
-    { id: 'labmall-scientific', label: 'Labmall Scientific' },
+    // Zambian companies: new quotes/acknowledgements/POs default to Zambia's 16% VAT.
+    { id: 'chemsol-limited', label: 'Chemsol Limited', defaultVatPercent: 16 },
+    { id: 'chemsol-scientific', label: 'Chemsol Scientific', defaultVatPercent: 16 },
+    { id: 'labmall-scientific', label: 'Labmall Scientific', defaultVatPercent: 16 },
     // South African company: new quotes/acknowledgements/POs default to Rand, its PO and
     // report valuations are in Rand, and new documents default to SA's 15% VAT.
     { id: 'innoveyt', label: 'Innoveyt (Pty) Ltd', baseCurrency: 'ZAR', defaultVatPercent: 15 }

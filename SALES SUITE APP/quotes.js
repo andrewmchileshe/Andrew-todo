@@ -81,7 +81,7 @@
       paymentTerms: '',
       incoterms: '',
       notes: '',
-      outputTaxPercent: 0,
+      outputTaxPercent: Core.defaultVatPercent(),
       discountType: 'percent',
       discountValue: 0,
       lineItems: [],

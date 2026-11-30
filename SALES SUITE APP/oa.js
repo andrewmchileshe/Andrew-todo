@@ -227,6 +227,8 @@
         oa.sourceQuoteId = quote.id;
         oa.sourceQuoteNumber = quote.quoteNumber;
         oa.currency = quote.baseCurrency || Core.baseCurrency();
+        // Carry the quote's VAT rate so the OA total matches what the customer was quoted.
+        if (quote.outputTaxPercent != null) oa.vatPercent = Number(quote.outputTaxPercent) || 0;
         oa.notes = quote.notes || '';
         oa.billTo = {
           name: quote.client.company || quote.client.name || '',
@@ -622,6 +624,8 @@
   function normalizeLoaded(doc) {
     return Object.assign(blankOa(doc.oaNumber), doc, {
       id: doc.id,
+      // Never let today's default VAT add tax to an acknowledgement saved without one.
+      vatPercent: doc.vatPercent != null ? doc.vatPercent : 0,
       billTo: doc.billTo || { name: '', address: '', phone: '' },
       shipTo: doc.shipTo || { name: '', address: '', attn: '' },
       lineItems: (doc.lineItems || []).map((li) => Object.assign({}, li, { id: li.id || Core.uid() }))
