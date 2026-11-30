@@ -91,12 +91,12 @@
     y = 68;
 
     // ---- company details line ----
-    // Address is a free-text textarea in Settings and may contain line breaks; flatten it
-    // to one line here so this stays a single fixed-height line — a multi-line address
-    // previously pushed the info grid below into an overlap with this line.
+    // The address only goes in the footer bar (it used to repeat here too). It's a
+    // free-text textarea in Settings that may contain line breaks, so flatten it to one
+    // line for the footer.
     doc.setFontSize(8);
     const flatAddress = (company.address || '').replace(/\s*\n+\s*/g, ', ');
-    const companyLine = [flatAddress, company.phone, company.email, company.taxId ? (/[A-Za-z]/.test(company.taxId) ? company.taxId : ('Tax ID: ' + company.taxId)) : '']
+    const companyLine = [company.phone, company.email, company.taxId ? (/[A-Za-z]/.test(company.taxId) ? company.taxId : ('Tax ID: ' + company.taxId)) : '']
       .filter(Boolean).join('   |   ');
     if (companyLine) { line(doc, companyLine, marginX, y); y += 15; }
     else { y += 6; }

@@ -52,7 +52,7 @@
 
     const flatAddress = (company.address || '').replace(/\s*\n+\s*/g, ', ');
     doc.setFontSize(8);
-    const companyLine = [flatAddress, company.phone, company.email].filter(Boolean).join('   |   ');
+    const companyLine = [company.phone, company.email].filter(Boolean).join('   |   ');
     if (companyLine) { doc.text(companyLine, marginX, y); y += 15; } else { y += 6; }
 
     doc.setFontSize(9);

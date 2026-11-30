@@ -94,7 +94,7 @@
     // ---- company details line ----
     doc.setFontSize(8);
     const flatAddress = (company.address || '').replace(/\s*\n+\s*/g, ', ');
-    const companyLine = [flatAddress, company.phone, company.email, company.taxId ? (/[A-Za-z]/.test(company.taxId) ? company.taxId : ('Tax ID: ' + company.taxId)) : '']
+    const companyLine = [company.phone, company.email, company.taxId ? (/[A-Za-z]/.test(company.taxId) ? company.taxId : ('Tax ID: ' + company.taxId)) : '']
       .filter(Boolean).join('   |   ');
     if (companyLine) { line(doc, companyLine, marginX, y); y += 15; }
     else { y += 6; }
