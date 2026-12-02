@@ -567,6 +567,12 @@
 
   // ---------- company-scoped Firestore subscription ----------
   let lastCompanyId = null;
+  Core.onBeforeCompanySwitch(() => {
+    const p = state.po;
+    const hasContent = p && ((p.lineItems || []).length || p.supplierName || p.notes);
+    return (hasContent && isUnsaved()) ? 'Supplier PO ' + p.poNumber : '';
+  });
+
   Core.onCompanyChange((companyId) => {
     if (state.historyUnsub) { state.historyUnsub(); state.historyUnsub = null; }
     state.historyItems = [];

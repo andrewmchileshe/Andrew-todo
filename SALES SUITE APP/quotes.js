@@ -872,7 +872,24 @@
   const historyChangeCallbacks = [];
   function onHistoryChange(cb) { historyChangeCallbacks.push(cb); }
 
-  Core.onCompanyChange(() => {
+  // A quotation belongs to the company it was started in. Quote numbers aren't per
+  // company, so nothing else stopped a quote started in one company from being saved into
+  // another's history after switching — start a fresh one for the new company instead
+  // (same as acknowledgements and POs), and warn first if the open one has unsaved work.
+  Core.onBeforeCompanySwitch(() => {
+    const q = state.quotation;
+    const hasContent = (q.lineItems || []).length || q.notes ||
+      (q.client && (q.client.name || q.client.company || q.client.email));
+    return (hasContent && isUnsaved()) ? 'Quotation ' + q.quoteNumber : '';
+  });
+
+  let lastCompanyId = null;
+  Core.onCompanyChange((companyId) => {
+    if (lastCompanyId !== null && lastCompanyId !== companyId) {
+      startNewQuotation();
+      setSaveStatus('');
+    }
+    lastCompanyId = companyId;
     if (state.historyUnsub) { state.historyUnsub(); state.historyUnsub = null; }
     state.historyItems = [];
     renderHistory();

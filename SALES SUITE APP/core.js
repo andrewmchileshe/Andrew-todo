@@ -166,6 +166,13 @@
   const companyChangeCallbacks = [];
   function onCompanyChange(cb) { companyChangeCallbacks.push(cb); }
 
+  // Each quotation / acknowledgement / PO belongs to one company, so switching company
+  // throws away whatever is open in the editors. A module registers a check here that
+  // returns a short description of its unsaved work (e.g. "Quotation Q-2026…"), or ''
+  // when there is nothing to lose — and the switcher asks before discarding it.
+  const beforeSwitchChecks = [];
+  function onBeforeCompanySwitch(check) { beforeSwitchChecks.push(check); }
+
   function isAdmin() { return !!(state.profile && state.profile.role === 'admin'); }
 
   // Merges in per-company defaults (brand colour, sale conditions, standard OA notes)
@@ -284,6 +291,17 @@
   companySwitcherSelect.addEventListener('change', () => {
     const next = companySwitcherSelect.value;
     if (next === state.activeCompanyId) return;
+    const unsaved = beforeSwitchChecks.map((check) => {
+      try { return check(); } catch (e) { return ''; }
+    }).filter(Boolean);
+    if (unsaved.length && !confirm(
+      'You have unsaved work for ' + companyLabel(state.activeCompanyId) + ':\n\n' +
+      unsaved.map((u) => '  \u2022 ' + u).join('\n') +
+      '\n\nEach document belongs to one company, so switching to ' + companyLabel(next) +
+      ' will discard it. Switch anyway?\n\n(Press Cancel, then Save it first.)')) {
+      companySwitcherSelect.value = state.activeCompanyId;
+      return;
+    }
     state.activeCompanyId = next;
     localStorage.setItem(ACTIVE_COMPANY_KEY, next);
     attachCompanyListener();
@@ -546,6 +564,7 @@
     fmt,
     isAdmin,
     onCompanyChange,
+    onBeforeCompanySwitch,
     companyLabel,
     defaultSaleConditions,
     defaultOaNotes,
