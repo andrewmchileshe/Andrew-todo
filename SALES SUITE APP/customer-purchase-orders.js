@@ -99,7 +99,6 @@
     historyUnsub: null,
     historyStatusFilter: 'all',
     saving: false,
-    assigning: false,
     lastSavedJson: null
   };
   if (state.cpo && !state.cpo.id && state.cpo.poDate !== Core.todayIso()) {
@@ -137,20 +136,13 @@
   }
 
   function newBlankAndRender() {
-    if (state.assigning) return;
-    state.assigning = true;
-    setSaveStatus('Assigning reference number…');
-    newBtn.disabled = true;
-    assignCpoNumber()
-      .then((number) => {
-        state.cpo = blankCpo(number);
-        state.lastSavedJson = null;
-        saveDraftLocal();
-        renderAll();
-        setSaveStatus('');
-      })
-      .catch((err) => setSaveStatus('Could not assign a number: ' + err.message, true))
-      .finally(() => { state.assigning = false; newBtn.disabled = false; });
+    // The number is issued the first time it's saved, so starting a document (or
+    // switching company) and then abandoning it never uses one up.
+    state.cpo = blankCpo(null);
+    state.lastSavedJson = null;
+    saveDraftLocal();
+    renderAll();
+    setSaveStatus('');
   }
 
   function ensureLoaded() {
@@ -160,7 +152,7 @@
   // ---------- rendering ----------
   function renderHeader() {
     const cpo = state.cpo;
-    cpoNumberDisplay.textContent = cpo.cpoNumber || 'Not yet issued';
+    cpoNumberDisplay.textContent = cpo.cpoNumber || 'Assigned when saved';
     statusSelect.value = cpo.status || 'received';
     const attribution = attributionText(cpo);
     attributionTextEl.textContent = attribution;
@@ -410,7 +402,6 @@
     saveBtn.disabled = true;
     saveAndNewBtn.disabled = true;
     setSaveStatus('Saving…');
-    const docData = buildFirestoreDoc();
     const colRef = companyCollection();
     const done = (ok, err) => {
       state.saving = false;
@@ -420,17 +411,23 @@
       setSaveStatus(ok ? 'Saved' : ('Save failed: ' + (err && err.message ? err.message : 'check your connection and permissions')), !ok);
       if (ok && onSaved) onSaved();
     };
-    if (state.cpo.id) {
-      colRef.doc(state.cpo.id).set(docData, { merge: true }).then(() => done(true)).catch((err) => done(false, err));
-    } else {
+    // The number is issued the first time it's saved — never earlier — so abandoned
+    // documents and company switches don't use one up. If the save fails after this, the
+    // number stays on the draft and the retry reuses it.
+    const ensureNumber = state.cpo.cpoNumber ? Promise.resolve() : assignCpoNumber().then((number) => {
+      state.cpo.cpoNumber = number;
+      cpoNumberDisplay.textContent = number;
+      saveDraftLocal();
+    });
+    ensureNumber.then(() => {
+      const docData = buildFirestoreDoc();
+      if (state.cpo.id) return colRef.doc(state.cpo.id).set(docData, { merge: true });
       docData.createdBy = Core.state.user.uid;
       docData.createdByName = Core.state.profile.displayName || Core.state.user.email;
       docData.createdAt = firebase.firestore.FieldValue.serverTimestamp();
       const newRef = colRef.doc();
-      newRef.set(docData)
-        .then(() => { state.cpo.id = newRef.id; saveDraftLocal(); done(true); })
-        .catch((err) => done(false, err));
-    }
+      return newRef.set(docData).then(() => { state.cpo.id = newRef.id; saveDraftLocal(); });
+    }).then(() => done(true)).catch((err) => done(false, err));
   }
   saveBtn.addEventListener('click', () => saveCpo());
 
@@ -528,7 +525,7 @@
     const c = state.cpo;
     const hasContent = c && ((c.lineItems || []).length || c.customerPoNumber || c.notes ||
       (c.client && (c.client.name || c.client.company)));
-    return (hasContent && isUnsaved()) ? 'Customer PO ' + c.cpoNumber : '';
+    return (hasContent && isUnsaved()) ? 'Customer PO' + (c.cpoNumber ? ' ' + c.cpoNumber : '') : '';
   });
 
   Core.onCompanyChange((companyId) => {

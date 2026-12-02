@@ -94,7 +94,6 @@
     historyUnsub: null,
     historyStatusFilter: 'all',
     saving: false,
-    assigning: false,
     lastSavedJson: null
   };
   if (state.po && !state.po.id && state.po.orderDate !== Core.todayIso()) {
@@ -138,20 +137,13 @@
   }
 
   function newBlankAndRender() {
-    if (state.assigning) return;
-    state.assigning = true;
-    setSaveStatus('Assigning purchase order number…');
-    newBtn.disabled = true;
-    assignPoNumber()
-      .then((number) => {
-        state.po = blankPo(number);
-        state.lastSavedJson = null;
-        saveDraftLocal();
-        renderAll();
-        setSaveStatus('');
-      })
-      .catch((err) => setSaveStatus('Could not assign a number: ' + err.message, true))
-      .finally(() => { state.assigning = false; newBtn.disabled = false; });
+    // The number is issued the first time it's saved, so starting a document (or
+    // switching company) and then abandoning it never uses one up.
+    state.po = blankPo(null);
+    state.lastSavedJson = null;
+    saveDraftLocal();
+    renderAll();
+    setSaveStatus('');
   }
 
   function ensureLoaded() {
@@ -162,12 +154,10 @@
   // (a real number is assigned first) with those items — description/qty carried over,
   // price left blank since it's the supplier's cost, not the customer's selling price.
   function startFromOa(oa, selectedLineItems) {
-    if (state.assigning) return;
-    state.assigning = true;
-    setSaveStatus('Assigning purchase order number…');
-    assignPoNumber()
-      .then((number) => {
-        const po = blankPo(number);
+    // The PO number is issued when it's first saved, not now.
+    Promise.resolve()
+      .then(() => {
+        const po = blankPo(null);
         po.sourceOaId = oa.id;
         po.sourceOaNumber = oa.oaNumber;
         po.notes = oa.customerPoRef ? ('For customer PO ref: ' + oa.customerPoRef) : '';
@@ -187,14 +177,13 @@
         switchView('editor');
         setSaveStatus('Sourced from ' + oa.oaNumber + ' — pick a supplier and confirm prices, then Save.');
       })
-      .catch((err) => setSaveStatus('Could not assign a number: ' + err.message, true))
-      .finally(() => { state.assigning = false; });
+      .catch((err) => setSaveStatus('Could not start the purchase order: ' + err.message, true));
   }
 
   // ---------- rendering ----------
   function renderHeader() {
     const po = state.po;
-    poNumberDisplay.textContent = po.poNumber || 'Not yet issued';
+    poNumberDisplay.textContent = po.poNumber || 'Assigned when saved';
     statusSelect.value = po.status || 'open';
     sourceOaLine.textContent = po.sourceOaNumber ? ('Sourced from acknowledgement ' + po.sourceOaNumber) : '';
     sourceOaLine.style.display = po.sourceOaNumber ? '' : 'none';
@@ -440,7 +429,6 @@
     saveBtn.disabled = true;
     saveAndNewBtn.disabled = true;
     setSaveStatus('Saving…');
-    const docData = buildFirestoreDoc();
     const colRef = companyCollection();
     const done = (ok, err) => {
       state.saving = false;
@@ -450,17 +438,23 @@
       setSaveStatus(ok ? 'Saved' : ('Save failed: ' + (err && err.message ? err.message : 'check your connection and permissions')), !ok);
       if (ok && onSaved) onSaved();
     };
-    if (state.po.id) {
-      colRef.doc(state.po.id).set(docData, { merge: true }).then(() => done(true)).catch((err) => done(false, err));
-    } else {
+    // The number is issued the first time it's saved — never earlier — so abandoned
+    // documents and company switches don't use one up. If the save fails after this, the
+    // number stays on the draft and the retry reuses it.
+    const ensureNumber = state.po.poNumber ? Promise.resolve() : assignPoNumber().then((number) => {
+      state.po.poNumber = number;
+      poNumberDisplay.textContent = number;
+      saveDraftLocal();
+    });
+    ensureNumber.then(() => {
+      const docData = buildFirestoreDoc();
+      if (state.po.id) return colRef.doc(state.po.id).set(docData, { merge: true });
       docData.createdBy = Core.state.user.uid;
       docData.createdByName = Core.state.profile.displayName || Core.state.user.email;
       docData.createdAt = firebase.firestore.FieldValue.serverTimestamp();
       const newRef = colRef.doc();
-      newRef.set(docData)
-        .then(() => { state.po.id = newRef.id; saveDraftLocal(); done(true); })
-        .catch((err) => done(false, err));
-    }
+      return newRef.set(docData).then(() => { state.po.id = newRef.id; saveDraftLocal(); });
+    }).then(() => done(true)).catch((err) => done(false, err));
   }
   saveBtn.addEventListener('click', () => savePo());
 
@@ -570,7 +564,7 @@
   Core.onBeforeCompanySwitch(() => {
     const p = state.po;
     const hasContent = p && ((p.lineItems || []).length || p.supplierName || p.notes);
-    return (hasContent && isUnsaved()) ? 'Supplier PO ' + p.poNumber : '';
+    return (hasContent && isUnsaved()) ? 'Supplier PO' + (p.poNumber ? ' ' + p.poNumber : '') : '';
   });
 
   Core.onCompanyChange((companyId) => {

@@ -157,7 +157,6 @@
     historyItems: [],
     historyUnsub: null,
     saving: false,
-    assigning: false,
     // Fingerprint of state.oa as of the last save/load from Firestore — lets Download/View
     // warn when what's on screen hasn't actually reached the database yet, instead of
     // silently exporting a PDF that could be lost the moment you move on.
@@ -199,31 +198,22 @@
   }
 
   function newBlankAndRender() {
-    if (state.assigning) return;
-    state.assigning = true;
-    setSaveStatus('Assigning acknowledgement number…');
-    newBtn.disabled = true;
-    assignOaNumber()
-      .then((number) => {
-        state.oa = blankOa(number);
-        state.lastSavedJson = null;
-        saveDraftLocal();
-        renderAll();
-        setSaveStatus('');
-      })
-      .catch((err) => setSaveStatus('Could not assign a number: ' + err.message, true))
-      .finally(() => { state.assigning = false; newBtn.disabled = false; });
+    // The number is issued the first time it's saved, so starting a document (or
+    // switching company) and then abandoning it never uses one up.
+    state.oa = blankOa(null);
+    state.lastSavedJson = null;
+    saveDraftLocal();
+    renderAll();
+    setSaveStatus('');
   }
 
   // Called from quotes.js when the user hits "To OA" on a saved quotation.
   function startFromQuote(quote) {
-    if (state.assigning) return;
     if (!confirm('Convert quotation ' + quote.quoteNumber + ' into a new Acknowledgement? Any unsaved Acknowledgement changes will be lost.')) return;
-    state.assigning = true;
-    setSaveStatus('Assigning acknowledgement number…');
-    assignOaNumber()
-      .then((number) => {
-        const oa = blankOa(number);
+    // The acknowledgement number is issued when it's first saved, not now.
+    Promise.resolve()
+      .then(() => {
+        const oa = blankOa(null);
         oa.sourceQuoteId = quote.id;
         oa.sourceQuoteNumber = quote.quoteNumber;
         oa.currency = quote.baseCurrency || Core.baseCurrency();
@@ -271,8 +261,7 @@
         // where we couldn't yet tell if the user would cancel the confirm() above.
         global.QuotesModule.markQuoteWonIfUndecided(quote.id);
       })
-      .catch((err) => setSaveStatus('Could not assign a number: ' + err.message, true))
-      .finally(() => { state.assigning = false; });
+      .catch((err) => setSaveStatus('Could not convert the quotation: ' + err.message, true));
   }
 
   function ensureLoaded() {
@@ -282,7 +271,7 @@
   // ---------- rendering ----------
   function renderHeader() {
     const oa = state.oa;
-    oaNumberDisplay.textContent = oa.oaNumber || 'Not yet issued';
+    oaNumberDisplay.textContent = oa.oaNumber || 'Assigned when saved';
     [...statusToggle.children].forEach((btn) => btn.classList.toggle('active', btn.dataset.status === oa.status));
     sourceQuoteLine.textContent = oa.sourceQuoteNumber ? ('Converted from quotation ' + oa.sourceQuoteNumber) : '';
     sourceQuoteLine.style.display = oa.sourceQuoteNumber ? '' : 'none';
@@ -560,7 +549,6 @@
     saveBtn.disabled = true;
     saveAndNewBtn.disabled = true;
     setSaveStatus('Saving…');
-    const docData = buildFirestoreDoc();
     const colRef = companyCollection();
     const done = (ok, err) => {
       state.saving = false;
@@ -570,17 +558,23 @@
       setSaveStatus(ok ? 'Saved' : ('Save failed: ' + (err && err.message ? err.message : 'check your connection and permissions')), !ok);
       if (ok && onSaved) onSaved();
     };
-    if (state.oa.id) {
-      colRef.doc(state.oa.id).set(docData, { merge: true }).then(() => done(true)).catch((err) => done(false, err));
-    } else {
+    // The number is issued the first time it's saved — never earlier — so abandoned
+    // documents and company switches don't use one up. If the save fails after this, the
+    // number stays on the draft and the retry reuses it.
+    const ensureNumber = state.oa.oaNumber ? Promise.resolve() : assignOaNumber().then((number) => {
+      state.oa.oaNumber = number;
+      oaNumberDisplay.textContent = number;
+      saveDraftLocal();
+    });
+    ensureNumber.then(() => {
+      const docData = buildFirestoreDoc();
+      if (state.oa.id) return colRef.doc(state.oa.id).set(docData, { merge: true });
       docData.createdBy = Core.state.user.uid;
       docData.createdByName = Core.state.profile.displayName || Core.state.user.email;
       docData.createdAt = firebase.firestore.FieldValue.serverTimestamp();
       const newRef = colRef.doc();
-      newRef.set(docData)
-        .then(() => { state.oa.id = newRef.id; saveDraftLocal(); done(true); })
-        .catch((err) => done(false, err));
-    }
+      return newRef.set(docData).then(() => { state.oa.id = newRef.id; saveDraftLocal(); });
+    }).then(() => done(true)).catch((err) => done(false, err));
   }
   saveBtn.addEventListener('click', () => saveOa());
 
@@ -726,7 +720,7 @@
   Core.onBeforeCompanySwitch(() => {
     const o = state.oa;
     const hasContent = o && ((o.lineItems || []).length || o.customerPoRef || (o.billTo && o.billTo.name));
-    return (hasContent && isUnsaved()) ? 'Acknowledgement ' + o.oaNumber : '';
+    return (hasContent && isUnsaved()) ? 'Acknowledgement' + (o.oaNumber ? ' ' + o.oaNumber : '') : '';
   });
 
   Core.onCompanyChange((companyId) => {
