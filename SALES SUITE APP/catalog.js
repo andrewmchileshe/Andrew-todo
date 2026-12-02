@@ -61,6 +61,20 @@
     return Core.state.db.collection('catalog');
   }
 
+  // Lower-case letters and digits only, so "HI93711-03", "hi93711 03" and "HI9371103"
+  // all count as the same code, and trivial spacing/punctuation differences in a
+  // description don't hide a duplicate.
+  function normKey(s) { return String(s || '').toLowerCase().replace(/[^a-z0-9]/g, ''); }
+
+  // An existing catalog item that this code/description would duplicate, or null.
+  // Same item code = duplicate. With no code, an identical description is.
+  function findDuplicate(code, description, items) {
+    const c = normKey(code);
+    const d = normKey(description);
+    return (items || state.items).find((i) =>
+      (c && normKey(i.itemCode) === c) || (!c && d && normKey(i.description) === d)) || null;
+  }
+
   function filterItems(items, query) {
     const q = (query || '').trim().toLowerCase();
     if (!q) return items;
@@ -219,9 +233,24 @@
       itemStatusText.textContent = 'Description is required.';
       return;
     }
+    if (!state.editingId) {
+      const dup = findDuplicate(itemCodeInput.value, descriptionInput.value);
+      if (dup && !confirm('This looks like a duplicate of an item already in the catalog:\n\n' +
+        (dup.itemCode || '—') + ' — ' + dup.description + '\n\nSave it anyway?')) {
+        itemStatusText.textContent = 'Not saved — it is already in the catalog.';
+        return;
+      }
+    }
     state.saving = true;
     itemSaveBtn.disabled = true;
     itemStatusText.textContent = 'Saving…';
+    // Firestore only confirms once the server has the item, so on a poor connection this
+    // can sit on "Saving…". Say what's happening rather than leave it looking stuck.
+    const slowTimer = setTimeout(() => {
+      if (state.saving) {
+        itemStatusText.textContent = 'Still saving — check your internet connection. The item is kept on this device and uploads automatically once you are back online. Please do not save it again.';
+      }
+    }, 8000);
     const docData = {
       itemCode: itemCodeInput.value.trim(),
       description: descriptionInput.value.trim(),
@@ -237,6 +266,7 @@
     };
     const colRef = catalogCollection();
     const done = (ok, err) => {
+      clearTimeout(slowTimer);
       state.saving = false;
       itemSaveBtn.disabled = false;
       if (ok) { itemModal.classList.remove('open'); }
@@ -349,14 +379,33 @@
     const reader = new FileReader();
     reader.onload = () => {
       const rows = parseCsv(String(reader.result));
-      const { items, skipped } = rowsToItems(rows);
-      if (!items.length) {
+      const { items: parsed, skipped } = rowsToItems(rows);
+      if (!parsed.length) {
         bulkStatusText.textContent = 'No valid rows found — check that the file has a header row and a description column.';
         return;
       }
+      // Never import something the catalog already has, or that appears twice in the file.
+      const items = [];
+      const duplicates = [];
+      parsed.forEach((it) => {
+        if (findDuplicate(it.itemCode, it.description, state.items.concat(items))) {
+          duplicates.push(it.itemCode || it.description);
+        } else {
+          items.push(it);
+        }
+      });
+      const notes = [];
+      if (skipped) notes.push(`${skipped} row(s) skipped (missing description).`);
+      if (duplicates.length) {
+        notes.push(`${duplicates.length} row(s) skipped as already in the catalog or repeated in the file: ${duplicates.join(', ')}.`);
+      }
+      bulkStatusText.textContent = notes.join(' ');
+      if (!items.length) {
+        bulkStatusText.textContent = 'Nothing to import — every row is already in the catalog. ' + bulkStatusText.textContent;
+        return;
+      }
       bulkParsedItems = items;
-      bulkStatusText.textContent = skipped ? `${skipped} row(s) skipped (missing description).` : '';
-      bulkPreviewCount.textContent = `Ready to import ${items.length} item(s).`;
+      bulkPreviewCount.textContent = `Ready to import ${items.length} new item(s).`;
       bulkPreview.style.display = '';
     };
     reader.onerror = () => { bulkStatusText.textContent = 'Could not read that file.'; };
@@ -434,7 +483,12 @@
         state.items = snap.docs.map((d) => Object.assign({ id: d.id }, d.data()));
         renderList();
         renderPickerList();
-      }, () => {});
+      }, (err) => {
+        // A failed listener leaves the list empty and looking as if nothing was saved.
+        state.itemsUnsub = null;
+        catalogEmptyState.style.display = 'block';
+        catalogEmptyState.textContent = 'Could not load the catalog: ' + (err && err.message ? err.message : 'check your connection and sign-in') + '. Refresh the page to try again.';
+      });
   });
 
   renderList();
