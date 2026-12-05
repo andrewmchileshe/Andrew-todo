@@ -1,0 +1,17 @@
+{
+    "name": "labmall/whatsapp-bot",
+    "description": "LabMall Scientific WhatsApp bot: Cloud API webhook answered by Claude",
+    "type": "project",
+    "require": {
+        "php": ">=8.1",
+        "anthropic-ai/sdk": "^1.17",
+        "guzzlehttp/guzzle": "^7"
+    },
+    "autoload": {
+        "psr-4": { "LabmallBot\\": "src/" }
+    },
+    "config": {
+        "optimize-autoloader": true,
+        "preferred-install": "dist"
+    }
+}
