@@ -84,6 +84,27 @@ final class Store
             ->execute([$waId, $role, $text, time()]);
     }
 
+    /** Messages after $since (unix time), oldest first, at most the last $limit. */
+    public function historySince(string $waId, int $since, int $limit): array
+    {
+        $stmt = $this->db->prepare(
+            'SELECT role, text FROM messages WHERE wa_id = ? AND at > ? ORDER BY id DESC LIMIT ?'
+        );
+        $stmt->bindValue(1, $waId);
+        $stmt->bindValue(2, $since, PDO::PARAM_INT);
+        $stmt->bindValue(3, $limit, PDO::PARAM_INT);
+        $stmt->execute();
+        return array_reverse($stmt->fetchAll());
+    }
+
+    /** Time of this chat's last RFQ, or 0. */
+    public function lastRfqAt(string $waId): int
+    {
+        $stmt = $this->db->prepare('SELECT MAX(at) FROM rfqs WHERE wa_id = ?');
+        $stmt->execute([$waId]);
+        return (int) $stmt->fetchColumn();
+    }
+
     /** Last $limit messages, oldest first, as [['role'=>..., 'text'=>...], ...]. */
     public function history(string $waId, int $limit): array
     {

@@ -279,10 +279,14 @@ final class Bot
     private function chatLinkAndTranscript(string $waId): string
     {
         $html = '<p><a href="https://wa.me/' . $this->e($waId) . '">Open chat with +' . $this->e($waId) . '</a></p>'
-            . '<h3>Recent conversation</h3>';
-        foreach ($this->store->history($waId, 12) as $row) {
+            . '<h3>This conversation</h3>';
+        // Only this request: since the chat's previous RFQ, and no older than 24 hours.
+        $since = max(time() - 86400, $this->store->lastRfqAt($waId));
+        foreach ($this->store->historySince($waId, $since, 20) as $row) {
             $who = $row['role'] === 'assistant' ? 'Bot' : 'Customer';
-            $html .= '<p><b>' . $who . ':</b> ' . nl2br($this->e($row['text'])) . '</p>';
+            // WhatsApp *bold* to HTML bold.
+            $text = preg_replace('/\*([^*\n]+)\*/', '<b>$1</b>', nl2br($this->e($row['text'])));
+            $html .= '<p><b>' . $who . ':</b> ' . $text . '</p>';
         }
         return $html;
     }
